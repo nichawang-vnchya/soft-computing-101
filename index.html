@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft Computing 101 · Digital Twin Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF7EF,#121C2C);--ink:light-dark(#1B2A41,#F3ECDF);--soft:light-dark(#44526A,#B8C4D4);--card:light-dark(#FFFDF8,#1B2A41);--line:light-dark(#E6DCCB,#2C3E58);--acc:#F2994A;--acc-ink:light-dark(#A14F10,#F5B97F);--mint:#7FE0C9;--code:#1B2A41;--code-ink:#F3ECDF;--good:light-dark(#0E7C66,#7FE0C9);--bad:light-dark(#B3261E,#FF9C8F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Sarabun',Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Mitr',Tahoma,sans-serif;font-weight:500;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--code);color:#FBF7EF;padding:22px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+header h1{font-size:clamp(30px,4vw,46px)}
+header p{color:#C9D3E0;margin:6px 0 16px;max-width:780px}
+.badge{background:#24364F;border-radius:14px;padding:10px 16px;font-family:'Mitr',Tahoma,sans-serif;margin-bottom:16px}
+.badge b{color:var(--acc);font-size:22px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:#FBF7EF;text-decoration:none;padding:12px 18px;border-radius:14px 14px 0 0;font-family:'Mitr',Tahoma,sans-serif;background:#24364F;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header><div class="wrap">
+<div class="top"><div><h1>Soft Computing 101 · Digital Twin Lab</h1>
+<p>Change the code: type a formula, switch a line off, flip a &gt; to &lt;. Then Step or Run and watch the twin follow your code line by line. แก้โค้ดได้จริง แล้วดูแฝดดิจิทัลทำตามโค้ดของหนูทีละบรรทัด</p></div>
+<div class="badge">Challenges done · ภารกิจสำเร็จ <b id="total">0</b></div></div>
+<nav id="tabs">
+<a href="#robot" data-t="robot">Robot on a hill</a>
+<a href="#evolve" data-t="evolve">Evolve your name</a>
+<a href="#lemon" data-t="lemon">Lemonade stand</a>
+</nav>
+</div></header>
+
+<style>
+main{padding:22px 16px 40px}
+.twin{display:none}.twin.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.intro{margin:0 0 14px;max-width:860px;color:var(--soft)}
+.intro b{color:var(--ink)}
+.code{background:var(--code);color:var(--code-ink);border-radius:18px;padding:14px 0;font:15px/1.75 'JetBrains Mono','Sarabun',monospace;overflow-x:auto}
+.ln{display:flex;align-items:center;gap:6px;padding:0 14px 0 6px;white-space:pre;border-left:5px solid transparent;min-height:1.75em;cursor:pointer}
+.ln:hover{background:#24364F}
+.ln.hot{background:#2E4A6E;border-left-color:var(--acc)}
+.ln.off .t{opacity:.45;text-decoration:line-through}
+.ln .g{width:26px;flex:none;display:flex;justify-content:center}
+.ln .g input{width:18px;height:18px;accent-color:var(--acc);cursor:pointer}
+.ln .c{color:#F5B97F}
+.ln input[type=text],.ln select{background:#FBF7EF;color:#1B2A41;border:2px solid var(--mint);border-radius:8px;padding:1px 6px;font:600 15px 'JetBrains Mono',monospace;height:30px}
+.ln input.n{width:6.4ch;text-align:center}
+.ln input.e{width:min(22ch,52vw)}
+.ln input.bad{border-color:#FF6B5B;background:#FFE3DF}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.ctl button,.chip{min-height:44px;padding:0 16px;border-radius:12px;font-family:'Mitr',Tahoma,sans-serif;cursor:pointer;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.ctl button.go{background:var(--acc);color:#1B2A41;border-color:var(--acc)}
+.ctl button[aria-pressed=true]{background:var(--mint);color:#1B2A41;border-color:var(--mint)}
+.ctl label{display:flex;gap:8px;align-items:center;color:var(--soft)}
+.ctl input[type=range]{width:110px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;color:var(--soft);font-size:14px}
+.presets button{min-height:36px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:14px 'JetBrains Mono',monospace}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px}
+.stage{width:100%;height:auto;display:block}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:12px}
+.watch div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.watch span{display:block;font-size:13px;color:var(--soft)}
+.watch b{font:600 19px 'JetBrains Mono',monospace;overflow-wrap:anywhere}
+.say{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFE9D3;color:#1B2A41;font-size:17px;min-height:50px}
+.say .ask{display:flex;gap:8px;margin-top:8px}
+.say .ask button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#1B2A41;color:#FBF7EF;font-family:'Mitr',Tahoma,sans-serif;cursor:pointer}
+.score{font-size:14px;color:var(--soft);margin-top:6px}
+.ch{margin-top:16px}
+.ch h3{font-size:20px;margin-bottom:8px}
+.ch ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ch li{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.ch li .st{flex:none;font:600 13px 'Mitr',sans-serif;border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--soft);margin-top:2px}
+.ch li.done{border-color:var(--good)}
+.ch li.done .st{background:var(--good);color:#FBF7EF}
+.ch li small{display:block;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.copied{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B2A41;color:#FBF7EF;padding:12px 18px;border-radius:12px;display:none;z-index:5;max-width:92vw}
+.copybox{width:100%;height:220px;margin-top:10px;font:13px 'JetBrains Mono',monospace;display:none;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+</style>
+<main><div class="wrap">
+
+<section class="twin" id="t-robot">
+<p class="intro"><b>A robot climbs a hill in the fog.</b> Type your own hill formula, switch off the <code>if</code> line, or flip <code>&gt;</code> to <code>&lt;</code>. Click any line to see what it does. พิมพ์สูตรภูเขาเอง ปิดบรรทัด if หรือเปลี่ยน &gt; เป็น &lt; แล้วดูว่าหุ่นยนต์ทำอะไร กดที่บรรทัดเพื่อดูคำอธิบาย</p>
+<div class="grid">
+<div><div class="code" id="robot-code"></div>
+<div class="presets" id="robot-pre"></div>
+<div class="ctl" id="robot-ctl"></div>
+<textarea class="copybox" id="robot-copy" readonly aria-label="Python code to copy"></textarea>
+<div class="ch" id="robot-ch"></div></div>
+<div class="panel"><svg class="stage" id="robot-svg" viewBox="0 0 600 360" aria-label="Hill with the robot and its footprints"></svg>
+<div class="watch" id="robot-watch"></div><div class="say" id="robot-say"></div><div class="score" id="robot-score"></div></div>
+</div>
+</section>
+
+<section class="twin" id="t-evolve">
+<p class="intro"><b>A family of random words evolves into your name.</b> Type your name, switch off mutation or the best-keeper line, or change how a child gets its letters. ใส่ชื่อตัวเอง ปิดการกลายพันธุ์ ปิดการเก็บคนเก่งสุด หรือเปลี่ยนวิธีสร้างลูก</p>
+<div class="grid">
+<div><div class="code" id="evolve-code"></div>
+<div class="ctl" id="evolve-ctl"></div>
+<textarea class="copybox" id="evolve-copy" readonly aria-label="Python code to copy"></textarea>
+<div class="panel" style="margin-top:14px"><h3 style="font-size:18px">One child, letter by letter · ลูก 1 คนเกิดยังไง</h3><div id="evolve-child"></div></div>
+<div class="ch" id="evolve-ch"></div></div>
+<div class="panel"><div id="evolve-family"></div>
+<svg class="stage" id="evolve-chart" viewBox="0 0 600 170" aria-label="Best score per generation"></svg>
+<div class="watch" id="evolve-watch"></div><div class="say" id="evolve-say"></div></div>
+</div>
+</section>
+
+<section class="twin" id="t-lemon">
+<p class="intro"><b>Your own case: a lemonade stand.</b> The robot’s code with a new score. Write your own customer formula and profit formula, then let the code find the best price. โค้ดเดียวกับหุ่นยนต์ แต่ให้คะแนนด้วยกำไร ลองเขียนสูตรลูกค้าและสูตรกำไรเอง</p>
+<div class="grid">
+<div><div class="code" id="lemon-code"></div>
+<div class="presets" id="lemon-pre"></div>
+<div class="ctl" id="lemon-ctl"></div>
+<textarea class="copybox" id="lemon-copy" readonly aria-label="Python code to copy"></textarea>
+<div class="ch" id="lemon-ch"></div></div>
+<div class="panel"><svg class="stage" id="lemon-svg" viewBox="0 0 600 360" aria-label="Profit curve with the lemonade stand"></svg>
+<div class="watch" id="lemon-watch"></div><div class="say" id="lemon-say"></div><div class="score" id="lemon-score"></div></div>
+</div>
+</section>
+
+<p class="note">Formulas use Python style: + − * / ** ( ), and abs, max, min, sin, cos, sqrt, pi. Random numbers here use their own generator, so they differ from Python’s; Copy as Python gives code you can run in Colab. สูตรเขียนแบบ Python ตัวเลขสุ่มในหน้านี้ไม่ตรงกับ Python แต่ปุ่ม Copy as Python ให้โค้ดที่เอาไปรันใน Colab ได้จริง</p>
+</div></main>
+<div class="copied" id="toast" role="status"></div>
+
+<style>
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-bottom:10px}
+.wd{font:600 17px 'JetBrains Mono',monospace;background:var(--bg);border-radius:10px;padding:6px 4px;text-align:center;border:2px solid transparent;letter-spacing:1px}
+.wd.par{border-color:var(--soft)}.wd.best{border-color:var(--acc)}
+.wd i{font-style:normal;padding:0 1px;border-radius:4px}
+.wd i.m{background:var(--mint);color:#1B2A41}
+.wd small{display:block;font:12px 'Sarabun',sans-serif;color:var(--soft);letter-spacing:0}
+.kid{width:100%;border-collapse:collapse;margin-top:8px;font:600 16px 'JetBrains Mono',monospace}
+.kid td{text-align:center;padding:5px 2px;border-bottom:1px solid var(--line)}
+.kid td:first-child{text-align:left;font:14px 'Sarabun',sans-serif;color:var(--soft);width:70px}
+.kid .m{background:var(--mint);color:#1B2A41;border-radius:6px}
+.kid .mut{outline:2px dashed var(--acc);border-radius:6px}
+</style>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const r2=v=>Math.round(v*100)/100;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const num=(s,d,lo,hi)=>{const a=parseFloat(s);return isFinite(a)?Math.min(hi,Math.max(lo,a)):d};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2200)}
+
+/* ---- tiny Python-style expression parser (safe: whitelist only) ---- */
+const FN={abs:Math.abs,max:Math.max,min:Math.min,sin:Math.sin,cos:Math.cos,sqrt:Math.sqrt,round:Math.round};
+function compile(src,vars){
+  const toks=[];const re=/\s*(\d+\.?\d*|\.\d+|\*\*|[A-Za-z_][A-Za-z_0-9.]*|[-+*/%(),])/y;let m,i=0;src=String(src).trim();
+  while(i<src.length){re.lastIndex=i;m=re.exec(src);if(!m)throw Error('I don’t understand “'+src.slice(i,i+6)+'”');toks.push(m[1]);i=re.lastIndex;while(src[i]===' ')i++}
+  let p=0;const peek=()=>toks[p],eat=t=>{if(toks[p]!==t)throw Error('expected '+t);p++};
+  function expr(){let a=term();while(peek()==='+'||peek()==='-'){const o=toks[p++],b=term(),A=a;a=o==='+'?e=>A(e)+b(e):e=>A(e)-b(e)}return a}
+  function term(){let a=factor();while(peek()==='*'||peek()==='/'||peek()==='%'){const o=toks[p++],b=factor(),A=a;a=o==='*'?e=>A(e)*b(e):o==='/'?e=>A(e)/b(e):e=>A(e)%b(e)}return a}
+  function factor(){if(peek()==='-'){p++;const f=factor();return e=>-f(e)}if(peek()==='+'){p++;return factor()}return power()}
+  function power(){const a=atom();if(peek()==='**'){p++;const b=factor();return e=>Math.pow(a(e),b(e))}return a}
+  function atom(){const t=toks[p++];if(t===undefined)throw Error('formula ends too early');
+    if(/^[\d.]/.test(t)){const v=parseFloat(t);return()=>v}
+    if(t==='('){const a=expr();eat(')');return a}
+    if(/^[A-Za-z_]/.test(t)){const n=t.replace(/^math\./,'');
+      if(n==='pi')return()=>Math.PI;
+      if(vars.includes(n))return e=>e[n];
+      if(FN[n]){eat('(');const args=[];if(peek()!==')'){args.push(expr());while(peek()===','){p++;args.push(expr())}}eat(')');const f=FN[n];return e=>f(...args.map(g=>g(e)))}
+      throw Error('unknown name “'+t+'”. Use '+vars.join(', '))}
+    throw Error('unexpected “'+t+'”')}
+  const f=expr();if(p<toks.length)throw Error('extra “'+toks[p]+'”');return f;
+}
+function pyExpr(s){return String(s).replace(/(^|[^.\w])(sin|cos|sqrt|pi)\b/g,'$1math.$2')}
+
+/* ---- challenges with progress kept in this browser ---- */
+let DONE={};try{DONE=JSON.parse(localStorage.getItem('dtlab')||'{}')}catch(e){}
+function saveDone(){try{localStorage.setItem('dtlab',JSON.stringify(DONE))}catch(e){}$('total').textContent=Object.keys(DONE).length+' / 13'}
+function challenges(el,list){
+  const draw=()=>{el.innerHTML=`<h3>Challenges · ภารกิจ</h3><ol>${list.map(c=>`<li class="${DONE[c.id]?'done':''}"><span class="st">${DONE[c.id]?'Done ✓':'To do'}</span><div>${c.en}<small>${c.th}</small></div></li>`).join('')}</ol>`};
+  draw();
+  return S=>{let got=[];list.forEach(c=>{if(!DONE[c.id]&&c.ok(S)){DONE[c.id]=1;got.push(c.en)}});if(got.length){saveDone();draw();toast('Challenge done! ภารกิจสำเร็จ: '+got[0])}};
+}
+
+/* ---- code panel ---- */
+function codePanel(el,lines,say){
+  el.innerHTML=lines.map((L,i)=>{
+    const g=L.tog?`<span class="g"><input type="checkbox" checked data-tog="${L.tog}" aria-label="Line ${i+1} on or off"></span>`:'<span class="g"></span>';
+    const t=esc(L.t).replace(/\{(\w+)\}/g,(m,k)=>{const b=L.b[k];
+      if(b.sel)return`<select data-k="${k}" aria-label="${k}">${b.sel.map(o=>`<option value="${esc(o[0])}">${esc(o[1]||o[0])}</option>`).join('')}</select>`;
+      return`<input type="text" data-k="${k}" class="${b.e?'e':'n'}" value="${esc(b.v)}" aria-label="${k}" spellcheck="false" autocomplete="off">`}).replace(/(#[^<]*)$/,'<span class="c">$1</span>');
+    return`<div class="ln" data-i="${i}"${L.dep?` data-dep="${L.dep}"`:''}>${g}<span class="t">${t}</span></div>`}).join('');
+  el.addEventListener('click',e=>{if(e.target.closest('input,select'))return;const ln=e.target.closest('.ln');if(ln&&lines[ln.dataset.i].ex)say(lines[ln.dataset.i].ex)});
+  el.querySelectorAll('[data-tog]').forEach(c=>c.addEventListener('change',()=>{c.closest('.ln').classList.toggle('off',!c.checked);el.querySelectorAll(`[data-dep="${c.dataset.tog}"]`).forEach(d=>d.classList.toggle('off',!c.checked))}));
+  return{
+    hot(i){el.querySelectorAll('.ln').forEach(n=>n.classList.toggle('hot',+n.dataset.i===i))},
+    read(){const o={};el.querySelectorAll('[data-k]').forEach(n=>o[n.dataset.k]=n.value);el.querySelectorAll('[data-tog]').forEach(n=>o['tog_'+n.dataset.tog]=n.checked);return o},
+    set(k,v){const n=el.querySelector(`[data-k="${k}"]`);if(n)n.value=v},
+    mark(k,bad){const n=el.querySelector(`[data-k="${k}"]`);if(n)n.classList.toggle('bad',bad)},
+    onchange(f){el.querySelectorAll('[data-k],[data-tog]').forEach(n=>n.addEventListener('change',f))}
+  };
+}
+function controls(el,api,opt){
+  el.innerHTML=`<button class="go" data-a="run">Run ▶</button><button data-a="step">Step</button><button data-a="skip">Skip to end ⏭</button><button data-a="reset">Reset</button>${opt.predict?'<button data-a="pred" aria-pressed="false">Predict mode 🎯</button>':''}<button data-a="copy">Copy as Python</button><label>Speed <input type="range" min="1" max="5" value="3" aria-label="Speed"></label>`;
+  const btn=el.querySelector('[data-a=run]');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+    if(a==='run')api.toggle(btn);else if(a==='step')api.step();else if(a==='skip')api.skip();else if(a==='reset')api.reset();
+    else if(a==='pred'){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);api.predict(on)}
+    else if(a==='copy')api.copy()});
+  return{speed:()=>[0,750,450,250,110,30][+el.querySelector('input[type=range]').value],btn};
+}
+async function copyText(t,box){box.value=t;try{await navigator.clipboard.writeText(t);box.style.display='none';toast('Copied! Paste it into Colab · ก๊อปแล้ว เอาไปวางใน Colab')}catch(e){box.style.display='block';box.select();toast('Select the code below and copy it · เลือกโค้ดด้านล่างแล้วก๊อป')}}
+
+/* ---------- Hill climbing twin (robot + lemonade) ---------- */
+function hillTwin(cfg){
+  const say=$(cfg.id+'-say'),watch=$(cfg.id+'-watch'),svg=$(cfg.id+'-svg'),sc=$(cfg.id+'-score');
+  const code=codePanel($(cfg.id+'-code'),cfg.lines,t=>{say.textContent=t});
+  const check=challenges($(cfg.id+'-ch'),cfg.ch);
+  let S,running=false,busy=false,pred=false,score={ok:0,n:0};
+  const ctl=controls($(cfg.id+'-ctl'),{toggle,step:()=>!running&&!busy&&S&&iter(true),reset,skip,predict:on=>{pred=on;score={ok:0,n:0};showScore()},copy:()=>copyText(cfg.py(code.read()),$(cfg.id+'-copy'))},{predict:true});
+  if(cfg.pre){$(cfg.id+'-pre').innerHTML='Try a formula · ลองสูตร: '+cfg.pre.map((p,i)=>`<button data-p="${i}">${esc(p[0])}</button>`).join('');
+    $(cfg.id+'-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=cfg.pre[b.dataset.p];Object.entries(p[1]).forEach(([k,v])=>code.set(k,v));reset()})}
+  function showScore(){sc.textContent=pred?`Predictions · ทายถูก ${score.ok} / ${score.n}`:''}
+  function setup(){
+    const v=code.read();let p;
+    try{p=cfg.parse(v,code)}catch(e){S=null;say.textContent='Fix the formula: '+e.message+' · แก้สูตรก่อนนะ';svg.innerHTML='';watch.innerHTML='';return}
+    S={p,v,x:p.start,startX:p.start,path:[p.start],k:0,newX:null,higher:null,rand:rng(p.seed),done:false};
+    S.f=x=>{const y=p.f(x);return isFinite(y)?y:-1e9};
+    code.hot(-1);draw();show(cfg.hello(S));
+  }
+  function show(t,html){say.innerHTML=esc(t)+(html||'');
+    watch.innerHTML=cfg.watch(S).map(([n,v])=>`<div><span>${n}</span><b>${esc(v)}</b></div>`).join('')}
+  function draw(){svg.innerHTML=cfg.draw(S)}
+  function cmp(a,b){const o=S.p.op;return o==='>'?a>b:o==='<'?a<b:o==='>='?a>=b:a<=b}
+  function ask(){return new Promise(res=>{show(cfg.trying(S)+' Will it move? · หนูทายว่าจะก้าวไหม',`<div class="ask"><button data-y="1">Move · ก้าว</button><button data-y="0">Stay · ยืนที่เดิม</button></div>`);
+    say.querySelector('.ask').addEventListener('click',e=>{const b=e.target.closest('button');if(b)res(b.dataset.y==='1')})})}
+  async function iter(stepMode){
+    if(S.k>=S.p.steps){finish();return false}
+    busy=true;const d=()=>sleep(ctl.speed());const T=S.p.tog;
+    code.hot(cfg.L.tryL);S.newX=S.x+(S.rand()*2-1)*S.p.step;S.higher=null;draw();show(cfg.trying(S));
+    let guess=null;if(pred&&stepMode)guess=await ask();else await d();
+    code.hot(cfg.L.ifL);S.higher=T.if?cmp(S.f(S.newX),S.f(S.x)):true;
+    const moves=S.higher&&T.move;
+    let msg=T.if?(S.higher?cfg.yes(S):cfg.no(S)):'The if line is off, so it always steps! · ปิด if แล้ว ก้าวทุกครั้ง';
+    if(guess!==null){score.n++;if(guess===moves){score.ok++;msg='✓ Right! '+msg}else msg='✗ Not this time. '+msg;showScore()}
+    show(msg);await d();
+    if(S.higher){code.hot(cfg.L.moveL);if(T.move){S.x=S.newX}else show('The move line is off: it never steps · ปิดบรรทัดก้าว หุ่นยนต์เลยไม่ขยับ');draw();await d()}
+    code.hot(cfg.L.appL);if(T.app)S.path.push(S.x);S.k++;S.newX=null;draw();show(cfg.after(S));await d();
+    busy=false;
+    if(S.k>=S.p.steps)finish();
+    return S.k<S.p.steps;
+  }
+  function finish(){if(S.done)return;S.done=true;code.hot(cfg.L.endL);draw();show(cfg.done(S));check(S)}
+  async function toggle(b){
+    if(!S)return;if(running){running=false;b.textContent='Run ▶';return}
+    if(busy)return;running=true;b.textContent='Pause ❚❚';
+    while(running&&await iter(false)){}
+    running=false;b.textContent='Run ▶';
+  }
+  function skip(){if(!S||busy)return;running=false;ctl.btn.textContent='Run ▶';const T=S.p.tog;
+    while(S.k<S.p.steps){S.newX=S.x+(S.rand()*2-1)*S.p.step;S.higher=T.if?cmp(S.f(S.newX),S.f(S.x)):true;if(S.higher&&T.move)S.x=S.newX;if(T.app)S.path.push(S.x);S.k++}
+    S.newX=null;finish()}
+  function reset(){running=false;ctl.btn.textContent='Run ▶';const w=()=>busy?setTimeout(w,50):setup();w()}
+  code.onchange(reset);
+  setup();
+}
+
+function curve(f,x0,x1,W,H,pad,extra){
+  const ys=[];for(let i=0;i<=200;i++){ys.push(f(x0+(x1-x0)*i/200))}
+  const ok=ys.concat(extra||[]).filter(y=>y>-1e8);
+  let lo=Math.min(...ok),hi=Math.max(...ok);if(!isFinite(lo)){lo=0;hi=1}if(hi-lo<1e-9){hi=lo+1}
+  const X=x=>pad+(x-x0)/(x1-x0)*(W-2*pad),Y=y=>H-pad-(Math.max(lo,Math.min(hi,y))-lo)/(hi-lo)*(H-2*pad-30);
+  const d=ys.map((y,i)=>`${i?'L':'M'}${X(x0+(x1-x0)*i/200).toFixed(1)} ${Y(y).toFixed(1)}`).join('');
+  return{X,Y,d,lo,hi};
+}
+const OPS=[['>'],['<'],['>='],['<=']];
+const togs=(v)=>({if:v.tog_if,move:v.tog_move,app:v.tog_app});
+function loopPy(v,cond,move,app){const L=[];
+  if(v.tog_if){L.push('    if '+cond+':');L.push(v.tog_move?'        '+move:'        pass   # '+move+'  (switched off)')}
+  else{L.push('#    if '+cond+':   (switched off)');L.push(v.tog_move?'    '+move:'#    '+move+'  (switched off)')}
+  L.push(v.tog_app?'    '+app:'#    '+app+'  (switched off)');return L.join('\n')}
+function parseOp(v){return['>','<','>=','<='].includes(v.op)?v.op:'>'}
+
+/* robot */
+hillTwin({id:'robot',
+  lines:[
+   {t:'import random',ex:'Load the dice tools. ใช้ชุดคำสั่งสุ่ม'},
+   {t:'random.seed({seed})',b:{seed:{v:3}},ex:'Same seed = same random numbers every Run. seed เดิม ได้ตัวเลขสุ่มชุดเดิม'},
+   {t:'',ex:''},
+   {t:'def height(x):',ex:'The hill. Give it x, it tells you how high. ภูเขา: บอกความสูงที่ตำแหน่ง x'},
+   {t:'    return {hill}',b:{hill:{v:'-(x - 7) ** 2 + 49',e:1}},ex:'YOUR formula for the hill. Use x. สูตรภูเขาของหนู ใช้ตัวแปร x'},
+   {t:'',ex:''},
+   {t:'x = {start}                # start',b:{start:{v:1.0}},ex:'Where the robot starts (0 to 15). จุดเริ่มของหุ่นยนต์'},
+   {t:'path = [x]',ex:'A list of footprints. รายการรอยเท้า'},
+   {t:'for step in range({steps}):',b:{steps:{v:30}},ex:'Repeat this many steps. ทำซ้ำตามจำนวนก้าว'},
+   {t:'    new_x = x + random.uniform(-{step}, {step})',b:{step:{v:1}},ex:'Try a random foot to the left or right. ลองยื่นเท้าแบบสุ่ม'},
+   {t:'    if height(new_x) {op} height(x):',b:{op:{sel:OPS}},tog:'if',ex:'The brain: compare the new spot with here. Flip > to < and it walks DOWN. สมองของหุ่นยนต์ ลองเปลี่ยน > เป็น < ดู'},
+   {t:'        x = new_x',tog:'move',ex:'Move to the new spot. ก้าวไปที่ใหม่'},
+   {t:'    path.append(x)',tog:'app',ex:'Save a footprint. จดรอยเท้า'},
+   {t:'print("Robot stops at x =", round(x, 2))',ex:'Show where it ended. บอกว่าหยุดที่ไหน'}],
+  L:{tryL:9,ifL:10,moveL:11,appL:12,endL:13},
+  pre:[['one peak',{hill:'-(x - 7) ** 2 + 49'}],['two peaks',{hill:'max(30 - (x - 3) ** 2, 49 - (x - 11) ** 2)'}],['wavy',{hill:'10 * sin(x) + x'}],['valley',{hill:'(x - 7) ** 2'}]],
+  parse(v,code){let f;try{f=compile(v.hill,['x']);f({x:1});code.mark('hill',false)}catch(e){code.mark('hill',true);throw e}
+    return{seed:Math.round(num(v.seed,3,0,99999)),start:num(v.start,1,0,15),steps:Math.round(num(v.steps,30,1,1000)),step:num(v.step,1,0.01,10),op:parseOp(v),tog:togs(v),f:x=>f({x}),hill:v.hill}},
+  draw(S){const f=S.f,c=curve(f,0,15,600,360,30,S.path.map(f)),cl=x=>Math.min(15.5,Math.max(-0.5,x));
+    let g=`<path d="${c.d} L570 340 L30 340 Z" fill="#7FE0C9" opacity=".25"/><path d="${c.d}" fill="none" stroke="#2A9D8F" stroke-width="4"/>`;
+    g+=`<rect x="20" y="70" width="560" height="38" rx="19" fill="#C9D3E0" opacity=".3"/><rect x="60" y="150" width="480" height="30" rx="15" fill="#C9D3E0" opacity=".22"/>`;
+    g+=S.path.map((x,i)=>`<circle cx="${c.X(cl(x))}" cy="${c.Y(f(x))}" r="5" fill="#F2994A" opacity="${(0.15+0.85*i/Math.max(1,S.path.length-1)).toFixed(2)}"/>`).join('');
+    if(S.newX!=null){const nx=cl(S.newX);g+=`<line x1="${c.X(cl(S.x))}" y1="${c.Y(f(S.x))-20}" x2="${c.X(nx)}" y2="${c.Y(f(S.newX))-6}" stroke="#A14F10" stroke-width="3" stroke-dasharray="6 5"/><circle cx="${c.X(nx)}" cy="${c.Y(f(S.newX))}" r="10" fill="none" stroke="#A14F10" stroke-width="3" stroke-dasharray="4 3"/>`}
+    const rx=c.X(cl(S.x)),ry=c.Y(f(S.x));
+    g+=`<g transform="translate(${rx} ${ry-34})"><rect x="-17" y="0" width="34" height="28" rx="8" fill="#1B2A41"/><circle cx="-7" cy="12" r="4" fill="#7FE0C9"/><circle cx="7" cy="12" r="4" fill="#7FE0C9"/><line x1="0" y1="0" x2="0" y2="-10" stroke="#1B2A41" stroke-width="3"/><circle cx="0" cy="-12" r="4" fill="#F2994A"/></g>`;
+    for(let t=0;t<=15;t+=3)g+=`<text x="${c.X(t)}" y="356" font-size="13" text-anchor="middle" fill="currentColor" opacity=".7">${t}</text>`;
+    return g},
+  watch:S=>[['step',S.k+' / '+S.p.steps],['x',r2(S.x)],['height(x)',r2(S.f(S.x))],['new_x',S.newX==null?'–':r2(S.newX)],['height(new_x)',S.newX==null?'–':r2(S.f(S.newX))],['if result',S.higher==null?'–':S.higher?'True':'False']],
+  hello:S=>`Robot is at x = ${r2(S.x)}, height ${r2(S.f(S.x))}. Press Step, or click a line to learn what it does. หุ่นยนต์อยู่ที่ x = ${r2(S.x)} กด Step หรือกดที่บรรทัดเพื่อดูคำอธิบาย`,
+  trying:S=>`Try a foot at new_x = ${r2(S.newX)}. ลองยื่นเท้าไปที่ ${r2(S.newX)}.`,
+  yes:S=>`height(new_x) ${S.p.op} height(x) is True → move. เงื่อนไขเป็นจริง ก้าวเลย`,
+  no:S=>`height(new_x) ${S.p.op} height(x) is False → stay. เงื่อนไขไม่จริง ยืนที่เดิม`,
+  after:S=>`Step ${S.k} done. ก้าวที่ ${S.k} เสร็จแล้ว`,
+  done:S=>`Robot stops at x = ${r2(S.x)}, height ${r2(S.f(S.x))}. หุ่นยนต์หยุดที่ x = ${r2(S.x)}`,
+  py(v){return`import random
+import math
+random.seed(${v.seed})
+
+def height(x):
+    return ${pyExpr(v.hill)}
+
+x = ${v.start}
+path = [x]
+for step in range(${v.steps}):
+    new_x = x + random.uniform(-${v.step}, ${v.step})
+${loopPy(v,'height(new_x) '+parseOp(v)+' height(x)','x = new_x','path.append(x)')}
+print("Robot stops at x =", round(x, 2))
+`},
+  ch:[
+   {id:'r1',en:'Reach the top of one peak (height 48.9 or more).',th:'ปีนให้ถึงยอดภูเขา 1 ยอด',ok:S=>/^\s*-\(x - 7\) \*\* 2 \+ 49\s*$/.test(S.p.hill)&&S.f(S.x)>=48.9},
+   {id:'r2',en:'Two peaks: get the robot stuck on the small peak.',th:'ภูเขา 2 ยอด: ทำให้หุ่นยนต์ติดยอดเตี้ย',ok:S=>S.p.hill.includes('max(30')&&S.f(S.x)>29&&S.f(S.x)<31},
+   {id:'r3',en:'Two peaks: reach 49 anyway. Change the start or the step.',th:'ภูเขา 2 ยอด: ไปให้ถึง 49 ให้ได้',ok:S=>S.p.hill.includes('max(30')&&S.f(S.x)>=48.9},
+   {id:'r4',en:'Flip > to < and walk to the bottom of the valley.',th:'เปลี่ยนเป็น < แล้วเดินลงไปก้นหุบเขา',ok:S=>S.p.op==='<'&&S.f(S.x)<S.f(S.startX)-10},
+   {id:'r5',en:'Switch off the if line. What does the robot do now?',th:'ปิดบรรทัด if แล้วดูว่าหุ่นยนต์ทำอะไร',ok:S=>!S.p.tog.if&&S.k>=S.p.steps}]
+});
+
+/* lemonade */
+hillTwin({id:'lemon',
+  lines:[
+   {t:'import random',ex:'Load the dice tools. ใช้ชุดคำสั่งสุ่ม'},
+   {t:'random.seed({seed})',b:{seed:{v:1}},ex:'Same seed = same random numbers. seed เดิม ตัวเลขสุ่มชุดเดิม'},
+   {t:'',ex:''},
+   {t:'def score(price):',ex:'The score is now profit, not height. ตอนนี้คะแนนคือกำไร'},
+   {t:'    cups = {cups}',b:{cups:{v:'100 - 4 * price',e:1}},ex:'YOUR customer formula: how many cups sell at this price? Use price. สูตรลูกค้า: ราคานี้ขายได้กี่แก้ว'},
+   {t:'    return {profit}',b:{profit:{v:'(price - 5) * cups',e:1}},ex:'YOUR profit formula. Use price and cups. สูตรกำไร: (ราคา − ต้นทุน) × จำนวนแก้ว'},
+   {t:'',ex:''},
+   {t:'price = {start}             # start price',b:{start:{v:6.0}},ex:'The first price we try. ราคาเริ่มต้น'},
+   {t:'for step in range({steps}):',b:{steps:{v:200}},ex:'How many prices to try. ลองกี่ครั้ง'},
+   {t:'    new_price = price + random.uniform(-{step}, {step})',b:{step:{v:1}},ex:'Try a slightly different price. ลองราคาใหม่ใกล้ๆ'},
+   {t:'    if score(new_price) {op} score(price):',b:{op:{sel:OPS}},tog:'if',ex:'Is the new price better? Flip to < to find the WORST price. ราคาใหม่ดีกว่าไหม'},
+   {t:'        price = new_price',tog:'move',ex:'Use the new price. เปลี่ยนเป็นราคาใหม่'},
+   {t:'    tried.append(price)',tog:'app',ex:'Remember each price we kept. จดราคาที่ใช้ไว้'},
+   {t:'print("Best price =", round(price, 2))',ex:'Show the answer. บอกคำตอบ'}],
+  L:{tryL:9,ifL:10,moveL:11,appL:12,endL:13},
+  pre:[['cost 5',{cups:'100 - 4 * price',profit:'(price - 5) * cups'}],['cost 8',{cups:'100 - 4 * price',profit:'(price - 8) * cups'}],['picky customers',{cups:'120 - 6 * price',profit:'(price - 5) * cups'}]],
+  parse(v,code){let fc,fp;
+    try{fc=compile(v.cups,['price']);fc({price:1});code.mark('cups',false)}catch(e){code.mark('cups',true);throw e}
+    try{fp=compile(v.profit,['price','cups']);fp({price:1,cups:1});code.mark('profit',false)}catch(e){code.mark('profit',true);throw e}
+    return{seed:Math.round(num(v.seed,1,0,99999)),start:num(v.start,6,0,60),steps:Math.round(num(v.steps,200,1,2000)),step:num(v.step,1,0.01,20),op:parseOp(v),tog:togs(v),
+      f:p=>fp({price:p,cups:fc({price:p})}),cupsF:p=>fc({price:p}),cups:v.cups,profit:v.profit}},
+  draw(S){const f=S.f,c=curve(f,0,30,600,360,30,S.path.map(f)),cl=x=>Math.min(30,Math.max(0,x));
+    let g=`<path d="${c.d}" fill="none" stroke="#F2994A" stroke-width="4"/>`;
+    if(c.lo<0&&c.hi>0)g+=`<line x1="30" x2="570" y1="${c.Y(0)}" y2="${c.Y(0)}" stroke="currentColor" opacity=".25"/>`;
+    g+=S.path.map((x,i)=>`<circle cx="${c.X(cl(x))}" cy="${c.Y(f(x))}" r="4" fill="#A14F10" opacity="${(0.1+0.9*i/Math.max(1,S.path.length-1)).toFixed(2)}"/>`).join('');
+    if(S.newX!=null)g+=`<circle cx="${c.X(cl(S.newX))}" cy="${c.Y(f(S.newX))}" r="10" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4 3"/>`;
+    const cups=Math.round(S.p.cupsF(S.x));
+    g+=`<circle cx="${c.X(cl(S.x))}" cy="${c.Y(f(S.x))}" r="11" fill="#1B2A41" stroke="#FBF7EF" stroke-width="2"/>`;
+    g+=`<g transform="translate(396 206)"><rect x="0" y="40" width="170" height="70" rx="8" fill="#FFE9D3" stroke="#A14F10" stroke-width="3"/><path d="M-6 40 L176 40 L160 10 L10 10 Z" fill="#F2994A"/><text x="85" y="32" text-anchor="middle" font-size="16" font-weight="600" fill="#1B2A41">LEMONADE</text><text x="85" y="72" text-anchor="middle" font-size="20" font-weight="600" fill="#1B2A41">฿${r2(S.x)} / cup</text><text x="85" y="98" text-anchor="middle" font-size="15" fill="#1B2A41">${isFinite(cups)?cups:'?'} cups sold</text></g>`;
+    g+=`<text x="34" y="20" font-size="14" fill="currentColor" opacity=".7">profit</text><text x="566" y="356" font-size="14" text-anchor="end" fill="currentColor" opacity=".7">price 0–30 baht</text>`;
+    return g},
+  watch:S=>[['try',S.k+' / '+S.p.steps],['price',r2(S.x)],['cups',r2(S.p.cupsF(S.x))],['profit',r2(S.f(S.x))],['new_price',S.newX==null?'–':r2(S.newX)],['if result',S.higher==null?'–':S.higher?'True':'False']],
+  hello:S=>`Start at ${r2(S.x)} baht: profit ${r2(S.f(S.x))}. Press Run, or edit a formula. เริ่มที่ราคา ${r2(S.x)} บาท ลองแก้สูตรได้เลย`,
+  trying:S=>`Try price ${r2(S.newX)} baht. ลองราคา ${r2(S.newX)} บาท.`,
+  yes:S=>`score(new_price) ${S.p.op} score(price) is True → change the price. จริง เปลี่ยนราคา`,
+  no:S=>`score(new_price) ${S.p.op} score(price) is False → keep ${r2(S.x)} baht. ไม่จริง ใช้ราคาเดิม`,
+  after:S=>`Try ${S.k} done.`,
+  done:S=>`Best price ≈ ${r2(S.x)} baht, profit ${r2(S.f(S.x))}. ราคาที่ได้ประมาณ ${r2(S.x)} บาท`,
+  py(v){return`import random
+import math
+random.seed(${v.seed})
+
+def score(price):
+    cups = ${pyExpr(v.cups)}
+    return ${pyExpr(v.profit)}
+
+price = ${v.start}
+tried = [price]
+for step in range(${v.steps}):
+    new_price = price + random.uniform(-${v.step}, ${v.step})
+${loopPy(v,'score(new_price) '+parseOp(v)+' score(price)','price = new_price','tried.append(price)')}
+print("Best price =", round(price, 2), "profit =", round(score(price), 2))
+`},
+  ch:[
+   {id:'l1',en:'Find the best price with cost 5 (profit 400).',th:'หาราคาที่ดีที่สุดตอนต้นทุน 5 บาท',ok:S=>/price - 5\)/.test(S.p.profit)&&/^\s*100 - 4 \* price\s*$/.test(S.p.cups)&&S.f(S.x)>=399.5},
+   {id:'l2',en:'Lemons cost 8 now. Find the new best price (about 16.5).',th:'ต้นทุน 8 บาท ราคาที่ดีที่สุดใหม่คือเท่าไร',ok:S=>/price - 8\)/.test(S.p.profit)&&Math.abs(S.x-16.5)<0.3},
+   {id:'l3',en:'Invent your own customer formula and run it to the end.',th:'คิดสูตรลูกค้าเองแล้วรันจนจบ',ok:S=>!/^\s*100 - 4 \* price\s*$/.test(S.p.cups)&&S.k>=S.p.steps},
+   {id:'l4',en:'Flip > to < to find the price that loses the most.',th:'เปลี่ยนเป็น < เพื่อหาราคาที่ขาดทุนมากที่สุด',ok:S=>S.p.op==='<'&&S.f(S.x)<0&&S.k>=S.p.steps}]
+});
+
+/* ---------- Genetic algorithm twin ---------- */
+{
+const CH=[['coin','mom[i] if random.random() < 0.5 else dad[i]'],['mom','mom[i]   # copy mom only'],['cut','mom[i] if i < len(TARGET) // 2 else dad[i]']];
+const lines=[
+ {t:'TARGET = "{target}"',b:{target:{v:'HELLO',e:1}},ex:'The word to evolve. Capital letters only. คำเป้าหมาย ตัวพิมพ์ใหญ่'},
+ {t:'FAMILY = {fam}              # family size',b:{fam:{v:20}},ex:'How many words live in one generation. จำนวนคำในหนึ่งรุ่น'},
+ {t:'PARENTS = {par}             # top words',b:{par:{v:5}},ex:'How many of the best words become parents. กี่คำที่ได้เป็นพ่อแม่'},
+ {t:'MUTATION = {mut}         # chance per letter',b:{mut:{v:0.05}},ex:'Chance that a letter changes by itself. โอกาสกลายพันธุ์ต่อตัวอักษร'},
+ {t:'',ex:''},
+ {t:'def make_child(mom, dad):',ex:'Build one child from two parents. สร้างลูก 1 คนจากพ่อแม่'},
+ {t:'    child = ""',ex:'Start with an empty word. เริ่มจากคำว่างๆ'},
+ {t:'    for i in range(len(TARGET)):',ex:'One letter at a time. ทีละตัวอักษร'},
+ {t:'        letter = {how}',b:{how:{sel:CH.map(c=>[c[0],c[1]])}},ex:'How the child gets this letter. Try “copy mom only” or “cut in half”. ลูกได้ตัวอักษรนี้จากใคร'},
+ {t:'        if random.random() < MUTATION:',tog:'mut',ex:'Mutation: sometimes the letter changes. Switch it off and see! กลายพันธุ์ ลองปิดดู'},
+ {t:'            letter = random.choice(LETTERS)',dep:'mut',ex:'A brand-new random letter. ตัวอักษรใหม่แบบสุ่ม'},
+ {t:'        child = child + letter',ex:'Add the letter to the child. ต่อตัวอักษรเข้าไป'},
+ {t:'    return child',ex:'The finished child. ได้ลูกแล้ว'},
+ {t:'',ex:''},
+ {t:'family = [random_word() for i in range(FAMILY)]',ex:'Generation 0: random words. รุ่นแรก คำมั่วๆ'},
+ {t:'for generation in range(300):',ex:'Up to 300 generations. ไม่เกิน 300 รุ่น'},
+ {t:'    family.sort(key=score, reverse=True)',ex:'Sort by score, best first. เรียงคะแนนมากไปน้อย'},
+ {t:'    best = family[0]',ex:'The best word in this generation. คนเก่งสุดของรุ่น'},
+ {t:'    if score(best) == len(TARGET): break',ex:'Stop when the word is complete. ครบทุกตัวอักษรแล้ว หยุด'},
+ {t:'    parents = family[:PARENTS]',ex:'The top words become parents. คำที่ดีที่สุดได้เป็นพ่อแม่'},
+ {t:'    new_family = [best]          # keep the best',tog:'keep',ex:'Elitism: the best word survives. Switch off to start the new family empty. เก็บคนเก่งสุดไว้ ลองปิดดู'},
+ {t:'    while len(new_family) < FAMILY:',ex:'Make children until the family is full. สร้างลูกจนครบ'},
+ {t:'        new_family.append(make_child(random.choice(parents), random.choice(parents)))',ex:'Pick two parents and make a child. สุ่มพ่อแม่แล้วสร้างลูก'},
+ {t:'    family = new_family',ex:'The children replace the parents. รุ่นลูกแทนรุ่นพ่อแม่'}];
+const say=t=>{$('evolve-say').textContent=t};
+const code=codePanel($('evolve-code'),lines,say);
+const check=challenges($('evolve-ch'),[
+ {id:'e1',en:'Evolve your own name (not HELLO).',th:'วิวัฒน์ชื่อตัวเอง',ok:S=>S.T!=='HELLO'&&S.won},
+ {id:'e2',en:'Speed run: finish in 15 generations or fewer.',th:'ทำให้เสร็จภายใน 15 รุ่น',ok:S=>S.won&&S.g<=15},
+ {id:'e3',en:'Switch off mutation. Does it still finish?',th:'ปิดการกลายพันธุ์ แล้วดูว่าจบไหม',ok:S=>!S.p.mutOn&&S.done},
+ {id:'e4',en:'Switch off “keep the best” and still get the name.',th:'ปิดการเก็บคนเก่งสุด แล้วยังได้ชื่อครบ',ok:S=>!S.p.keep&&S.won}]);
+const ctl=controls($('evolve-ctl'),{toggle,step:()=>!running&&!busy&&S&&gen(),reset,skip,copy:()=>copyText(py(code.read()),$('evolve-copy'))},{});
+const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+let S,running=false,busy=false;
+const score=w=>[...w].reduce((s,ch,i)=>s+(ch===S.T[i]),0);
+function setup(){
+  const v=code.read();
+  let T=(v.target||'HELLO').toUpperCase().replace(/[^A-Z]/g,'').slice(0,12)||'HELLO';code.set('target',T);
+  const p={seed:7,fam:Math.round(num(v.fam,20,4,80)),mut:num(v.mut,0.05,0,1),how:v.how,mutOn:v.tog_mut,keep:v.tog_keep};p.par=Math.round(num(v.par,5,1,p.fam));
+  const R=rng(p.seed);
+  S={p,T,R,g:0,best:[],kid:null,done:false,won:false};
+  S.fam=Array.from({length:p.fam},()=>Array.from(T,()=>AB[Math.floor(R()*26)]).join(''));
+  S.fam.sort((a,b)=>score(b)-score(a));S.best.push(score(S.fam[0]));
+  code.hot(14);render();renderKid();say(`Generation 0: random words. Best ${S.fam[0]} (${score(S.fam[0])}/${T.length}). Click a line to learn what it does. รุ่นแรก คำมั่วๆ กดที่บรรทัดเพื่อดูคำอธิบาย`);
+}
+function child(m,d){const coin=[],mut=[];let c='';const n=S.T.length;
+  for(let i=0;i<n;i++){let fromM;if(S.p.how==='mom')fromM=true;else if(S.p.how==='cut')fromM=i<Math.floor(n/2);else fromM=S.R()<0.5;
+    coin.push(fromM?'M':'D');let ch=fromM?m[i]:d[i];if(S.p.mutOn&&S.R()<S.p.mut){ch=AB[Math.floor(S.R()*26)];mut.push(i)}c+=ch}
+  return{c,coin,mut,m,d}}
+function oneGen(){
+  S.fam.sort((a,b)=>score(b)-score(a));const best=S.fam[0];
+  if(score(best)===S.T.length){S.done=S.won=true;return null}
+  const par=S.fam.slice(0,S.p.par),nf=S.p.keep?[best]:[];let first=null;
+  while(nf.length<S.p.fam){const k=child(par[Math.floor(S.R()*par.length)],par[Math.floor(S.R()*par.length)]);if(!first)first=k;nf.push(k.c)}
+  S.kid=first;S.fam=nf;S.g++;S.fam.sort((a,b)=>score(b)-score(a));S.best.push(score(S.fam[0]));
+  if(S.g>=300){S.done=true}
+  return par;
+}
+async function gen(){
+  if(S.done){end();return false}
+  busy=true;const w=()=>sleep(ctl.speed());
+  code.hot(16);render();await w();
+  code.hot(17);await w();
+  code.hot(18);if(score(S.fam[0])===S.T.length){S.done=S.won=true;busy=false;end();return false}await w();
+  code.hot(19);render(true);await w();
+  code.hot(20);if(!S.p.keep)say('“keep the best” is off: the best word is not saved! · ปิดการเก็บคนเก่งสุด');await w();
+  code.hot(22);oneGen();renderKid();await w();
+  code.hot(23);render();say(`Generation ${S.g}: best ${S.fam[0]} (${score(S.fam[0])}/${S.T.length}). รุ่นที่ ${S.g}`);await w();
+  busy=false;
+  if(score(S.fam[0])===S.T.length){S.done=S.won=true}
+  if(S.done){end();return false}
+  return true;
+}
+function end(){code.hot(S.won?18:15);render();say(S.won?`Done! ${S.fam[0]} in generation ${S.g}. ได้ชื่อครบในรุ่นที่ ${S.g}`:`Stopped after 300 generations. Best ${S.fam[0]} (${score(S.fam[0])}/${S.T.length}). ครบ 300 รุ่นแต่ยังไม่ได้ชื่อ`);check(S)}
+function skip(){if(busy)return;running=false;ctl.btn.textContent='Run ▶';while(!S.done){if(!oneGen())break}if(score(S.fam[0])===S.T.length)S.won=S.done=true;renderKid();end()}
+function word(w,cls){return `<div class="wd ${cls}">${[...w].map((ch,i)=>`<i class="${ch===S.T[i]?'m':''}">${ch}</i>`).join('')}<small>${score(w)} pts</small></div>`}
+function render(par){
+  const P=par?S.p.par:0;
+  $('evolve-family').innerHTML=`<div class="fam">${S.fam.slice(0,40).map((w,i)=>word(w,i===0?'best':(i<P?'par':''))).join('')}</div>${S.fam.length>40?'<p class="note">Showing the top 40 words.</p>':''}`;
+  const B=S.best,n=Math.max(10,B.length-1),X=i=>30+i/n*550,Y=v=>150-v/S.T.length*130;
+  $('evolve-chart').innerHTML=`<line x1="30" x2="580" y1="150" y2="150" stroke="currentColor" opacity=".3"/><line x1="30" x2="580" y1="20" y2="20" stroke="#2A9D8F" stroke-dasharray="5 5" opacity=".6"/><text x="34" y="16" font-size="12" fill="currentColor" opacity=".7">${S.T.length} = full name</text><polyline fill="none" stroke="#F2994A" stroke-width="3" points="${B.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/><text x="580" y="166" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">generation ${S.g}</text>`;
+  $('evolve-watch').innerHTML=[['generation',S.g],['best word',S.fam[0]],['best score',score(S.fam[0])+' / '+S.T.length],['family',S.p.fam],['parents',S.p.par],['mutation',S.p.mutOn?S.p.mut:'off']].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+}
+function renderKid(){const k=S.kid;if(!k){$('evolve-child').innerHTML='<p class="note">Press Step to make the next generation. กด Step เพื่อสร้างรุ่นถัดไป</p>';return}
+  const row=(name,arr,f)=>`<tr><td>${name}</td>${arr.map((x,i)=>`<td class="${f?f(x,i):''}">${esc(x)}</td>`).join('')}</tr>`;
+  $('evolve-child').innerHTML=`<table class="kid">${row('TARGET',[...S.T])}${row('mom',[...k.m])}${row('dad',[...k.d])}${row('from',k.coin)}${row('child',[...k.c],(ch,i)=>(ch===S.T[i]?'m ':'')+(k.mut.includes(i)?'mut':''))}</table><p class="note">M = from mom, D = from dad. Green = matches. Dashed = mutation. M จากแม่ D จากพ่อ สีเขียว = ตรง เส้นประ = กลายพันธุ์</p>`}
+async function toggle(b){if(running){running=false;b.textContent='Run ▶';return}if(busy)return;running=true;b.textContent='Pause ❚❚';while(running&&await gen()){}running=false;b.textContent='Run ▶'}
+function reset(){running=false;ctl.btn.textContent='Run ▶';const w=()=>busy?setTimeout(w,50):setup();w()}
+function py(v){const T=(v.target||'HELLO').toUpperCase().replace(/[^A-Z]/g,'')||'HELLO';const how=CH.find(c=>c[0]===v.how)||CH[0];
+return`import random
+random.seed(7)
+TARGET = "${T}"
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+FAMILY = ${v.fam}
+PARENTS = ${v.par}
+MUTATION = ${v.mut}
+
+def random_word():
+    word = ""
+    for i in range(len(TARGET)):
+        word = word + random.choice(LETTERS)
+    return word
+
+def score(word):
+    points = 0
+    for i in range(len(TARGET)):
+        if word[i] == TARGET[i]:
+            points = points + 1
+    return points
+
+def make_child(mom, dad):
+    child = ""
+    for i in range(len(TARGET)):
+        letter = ${how[1]}
+${v.tog_mut?'':'#'}        if random.random() < MUTATION:
+${v.tog_mut?'':'#'}            letter = random.choice(LETTERS)
+        child = child + letter
+    return child
+
+family = [random_word() for i in range(FAMILY)]
+for generation in range(300):
+    family.sort(key=score, reverse=True)
+    best = family[0]
+    print(generation, best, score(best))
+    if score(best) == len(TARGET):
+        break
+    parents = family[:PARENTS]
+    new_family = ${v.tog_keep?'[best]':'[]   # keep the best: off'}
+    while len(new_family) < FAMILY:
+        new_family.append(make_child(random.choice(parents), random.choice(parents)))
+    family = new_family
+`}
+code.onchange(reset);
+setup();
+}
+
+/* tabs */
+function route(){const t=(location.hash||'#robot').slice(1);const ok=['robot','evolve','lemon'].includes(t)?t:'robot';
+  document.querySelectorAll('.twin').forEach(s=>s.classList.toggle('on',s.id==='t-'+ok));
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok))}
+addEventListener('hashchange',route);route();saveDone();
+}
+</script>
+</body>
+</html>
